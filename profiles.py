@@ -65,6 +65,11 @@ def save_profile(data: ProfileData, user: User = Depends(current_user), db: Sess
     age = age_on(data.birth_date, day)
     if not 18 <= age <= 100:
         raise HTTPException(422, "年齡需在 18 到 100 歲之間")
+    if data.target_weight:
+        if data.goal_type == "lose" and data.target_weight > data.weight:
+            raise HTTPException(422, "目標是減脂，目標體重不能比現在重")
+        if data.goal_type == "gain" and data.target_weight < data.weight:
+            raise HTTPException(422, "目標是增肌，目標體重不能比現在輕")
 
     user.gender = data.gender
     user.birth_date = data.birth_date

@@ -15,6 +15,10 @@ from database import get_db
 from models import LoginSession, User
 
 SESSION_DAYS = 7
+MAX_FAILURES = 5
+LOCK_TIME = timedelta(minutes=15)
+# 每個 Email 最近登入失敗的時間 (存在記憶體，伺服器重開就清掉)
+failures: dict[str, list[datetime]] = {}
 
 router = APIRouter(prefix="/api/auth", tags=["帳號"])
 bearer = HTTPBearer(auto_error=False)
@@ -90,10 +94,15 @@ def register(data: RegisterData, db: Session = Depends(get_db)):
 
 @router.post("/login")
 def login(data: Credentials, db: Session = Depends(get_db)):
+    recent = [t for t in failures.get(data.email, []) if t > now() - LOCK_TIME]
+    if len(recent) >= MAX_FAILURES:
+        raise HTTPException(429, "密碼錯誤太多次，請 15 分鐘後再試")
     user = db.scalar(select(User).where(User.email == data.email))
     password = data.password.encode()
     if not user or len(password) > 72 or not bcrypt.checkpw(password, user.password_hash.encode()):
+        failures[data.email] = recent + [now()]
         raise HTTPException(401, "Email 或密碼錯誤")
+    failures.pop(data.email, None)
     return start_session(db, user)
 
 

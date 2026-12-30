@@ -5,6 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from auth import failures
 from database import Base, get_db
 from main import app
 
@@ -20,6 +21,7 @@ def db_factory():
             yield db
 
     app.dependency_overrides[get_db] = override
+    failures.clear()
     yield factory
     app.dependency_overrides.clear()
 

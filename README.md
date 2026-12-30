@@ -6,9 +6,10 @@ FastAPI + SQLAlchemy + MySQL。前端在另一個 `frontend` 儲存庫 (Vue 3)�
 
 - 註冊、登入、登出（密碼以 bcrypt 雜湊儲存）
 - 個人資料與目標：以 Mifflin-St Jeor 公式估算每日建議熱量與三大營養素目標
-- 食物分類搜尋、自訂食物
+- 食物分類搜尋；自訂食物可新增、修改、刪除
 - 飲食紀錄新增、修改、刪除；每日熱量收支與超標提醒
-- 體重紀錄
+- 體重紀錄（最新體重會同步到個人資料並重算建議熱量）
+- 同一個 Email 密碼錯 5 次後，暫停登入 15 分鐘
 - 分析報表（趨勢、達標天數、前期比較）與 PDF 匯出
 
 ## 環境需求
@@ -29,6 +30,33 @@ copy .env.example .env      # 然後編輯 .env 填入資料庫設定
 API 文件：<http://127.0.0.1:8000/docs>
 
 接著啟動前端，開啟 <http://127.0.0.1:5173>。
+
+## 部署到系上 Container
+
+前端要監聽 `0.0.0.0:3000`，後端 `0.0.0.0:8000`。兩個儲存庫放在 `/workspace/backend`、`/workspace/frontend`，
+虛擬環境放在 `/workspace/venv`，並在 `backend/.env` 填入系上提供的資料庫設定。
+
+```bash
+cd /workspace && python3 -m venv venv
+cd /workspace/backend
+../venv/bin/pip install -r requirements.txt
+../venv/bin/python seed.py
+nohup ../venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 > ../backend.log 2>&1 &
+
+cd /workspace/frontend
+npm ci
+nohup npm run dev -- --host 0.0.0.0 --port 3000 --strictPort > ../frontend.log 2>&1 &
+```
+
+容器重新啟動後，兩個服務要再啟動一次。
+
+## 示範帳號
+
+```bash
+python demo.py demo@example.com <密碼>
+```
+
+建立一個有最近 7 天飲食和體重資料的帳號；帳號已存在時不會覆蓋。
 
 ## 測試
 
