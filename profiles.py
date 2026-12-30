@@ -1,5 +1,5 @@
 """個人資料與目標。"""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,8 +7,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import weights
 from auth import current_user
 from calories import age_on, estimate
+from clock import today
 from database import get_db
 from models import Goal, User
 
@@ -23,10 +25,6 @@ class ProfileData(BaseModel):
     target_weight: float | None = Field(default=None, ge=30, le=300)
     activity_level: Literal["sedentary", "light", "moderate", "active", "very_active"]
     goal_type: Literal["lose", "maintain", "gain"]
-
-
-def today() -> date:
-    return datetime.now(timezone(timedelta(hours=8))).date()  # 台灣時間
 
 
 def latest_goal(db: Session, user: User) -> Goal | None:
@@ -83,5 +81,6 @@ def save_profile(data: ProfileData, user: User = Depends(current_user), db: Sess
     goal.suggested_kcal = estimate(
         data.gender, age, data.height, data.weight, data.activity_level, data.goal_type
     )["suggested_kcal"]
+    weights.upsert(db, user, day, data.weight)  # 同時記到體重紀錄
     db.commit()
     return to_response(user, goal)

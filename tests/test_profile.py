@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import func, select
 
 import profiles
+from clock import today
 from calories import age_on, estimate
 from models import Goal
 
@@ -59,7 +60,7 @@ def test_same_day_overwrites_next_day_keeps_history(client, headers, db_factory,
     client.put("/api/profile", json=DATA, headers=headers)
     client.put("/api/profile", json={**DATA, "weight": 69}, headers=headers)
     assert count() == 1
-    tomorrow = profiles.today() + timedelta(days=1)
+    tomorrow = today() + timedelta(days=1)
     monkeypatch.setattr(profiles, "today", lambda: tomorrow)
     latest = client.put("/api/profile", json={**DATA, "weight": 68}, headers=headers).json()
     assert count() == 2

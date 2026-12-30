@@ -4,11 +4,11 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import func, select
 
-import profiles
+from clock import today
 from models import DietRecord, Food
 from seed import import_foods
 
-TODAY = profiles.today().isoformat()
+TODAY = today().isoformat()
 
 
 @pytest.fixture(autouse=True)
@@ -111,7 +111,7 @@ def test_cannot_touch_other_users_records(client, me, other):
 
 @pytest.mark.parametrize("change", [
     {"servings": 0}, {"servings": -1}, {"meal_type": "x"},
-    {"date": (profiles.today() + timedelta(days=1)).isoformat()},
+    {"date": (today() + timedelta(days=1)).isoformat()},
 ])
 def test_rejects_bad_input(client, me, change):
     assert add(client, me, **change).status_code == 422

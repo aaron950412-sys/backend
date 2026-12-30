@@ -82,3 +82,13 @@ class RecordItem(Base):
     protein: Mapped[float]
     fat: Mapped[float]
     carbs: Mapped[float]
+
+
+class WeightLog(Base):
+    __tablename__ = "weight_logs"
+    __table_args__ = (UniqueConstraint("user_id", "log_date"),)
+
+    weight_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"))
+    log_date: Mapped[date]
+    weight: Mapped[float]

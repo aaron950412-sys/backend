@@ -6,6 +6,8 @@ import auth
 import foods
 import profiles
 import records
+import reports
+import weights
 from database import Base, engine
 
 
@@ -20,6 +22,8 @@ app.include_router(auth.router)
 app.include_router(profiles.router)
 app.include_router(foods.router)
 app.include_router(records.router)
+app.include_router(weights.router)
+app.include_router(reports.router)
 
 
 @app.get("/api/hello")

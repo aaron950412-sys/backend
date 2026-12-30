@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-import profiles
+from clock import today
 from auth import current_user
 from database import get_db
 from models import DietRecord, Food, Goal, RecordItem, User
@@ -31,7 +31,7 @@ class ItemChange(BaseModel):
 
 
 def check_date(day: date) -> None:
-    if not date(2000, 1, 1) <= day <= profiles.today():
+    if not date(2000, 1, 1) <= day <= today():
         raise HTTPException(422, "只能記錄今天或以前的飲食")
 
 
