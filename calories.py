@@ -10,6 +10,13 @@ ACTIVITY_FACTORS = {
 }
 GOAL_ADJUSTMENTS = {"lose": -500, "maintain": 0, "gain": 300}  # 大卡
 MIN_KCAL = {"female": 1200, "male": 1500}
+# 三大營養素占熱量的比例，以及每公克的大卡數
+MACROS = {"protein": (0.2, 4), "fat": (0.3, 9), "carbs": (0.5, 4)}
+
+
+def macro_targets(kcal: int) -> dict:
+    """依每日建議熱量換算三大營養素的目標公克數。"""
+    return {name: round(kcal * share / per_gram) for name, (share, per_gram) in MACROS.items()}
 
 
 def age_on(birth_date: date, day: date) -> int:

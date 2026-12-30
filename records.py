@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from clock import today
 from auth import current_user
+from calories import macro_targets
 from database import get_db
 from models import DietRecord, Food, Goal, RecordItem, User
 
@@ -107,6 +108,7 @@ def day_summary(date: date, user: User = Depends(current_user), db: Session = De
         "fat": round(sum(item.fat for item, _, _ in rows), 1),
         "carbs": round(sum(item.carbs for item, _, _ in rows), 1),
         "target_kcal": target,
+        "macro_targets": None if target is None else macro_targets(target),
         "remaining_kcal": None if target is None else target - total,
     }
 

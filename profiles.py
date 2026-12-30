@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 import weights
 from auth import current_user
-from calories import age_on, estimate
+from calories import age_on, estimate, macro_targets
 from clock import today
 from database import get_db
 from models import Goal, User
@@ -49,6 +49,7 @@ def to_response(user: User, goal: Goal) -> dict:
         "start_date": goal.start_date,
         **result,
         "suggested_kcal": goal.suggested_kcal,
+        "macro_targets": macro_targets(goal.suggested_kcal),
     }
 
 

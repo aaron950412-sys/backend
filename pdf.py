@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from calories import macro_targets
 from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.charts.lineplots import LinePlot
 from reportlab.graphics.shapes import Drawing
@@ -87,6 +88,8 @@ def build_pdf(email: str, goal, data: dict) -> bytes:
     ]
     if goal:
         story.append(Paragraph(f"目前目標：{GOALS[goal.goal_type]}　每日建議熱量：{goal.suggested_kcal} 大卡", TEXT))
+        m = macro_targets(goal.suggested_kcal)
+        story.append(Paragraph(f"營養素目標：蛋白質 {m['protein']} g　脂肪 {m['fat']} g　碳水 {m['carbs']} g", TEXT))
 
     story += [
         Paragraph("摘要", HEADING),

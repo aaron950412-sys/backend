@@ -4,6 +4,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import func, select
 
+from calories import macro_targets
 from clock import today
 from models import DietRecord, Food
 from seed import import_foods
@@ -48,11 +49,12 @@ def summary(client, headers, day=TODAY):
 def test_import_twice_does_not_duplicate(db_factory):
     with db_factory() as db:
         count = import_foods(db)
-        assert db.scalar(select(func.count()).select_from(Food)) == count >= 30
+        assert db.scalar(select(func.count()).select_from(Food)) == count >= 300
 
 
 def test_search_treats_wildcards_as_text(client, me):
-    assert client.get("/api/foods", params={"q": "%"}, headers=me).json() == []
+    found = client.get("/api/foods", params={"q": "%"}, headers=me).json()
+    assert all("%" in food["food_name"] for food in found)  # 不是「全部都符合」
 
 
 def test_filter_by_category(client, me):
@@ -60,7 +62,7 @@ def test_filter_by_category(client, me):
     assert drinks and all(food["category"] == "飲料" for food in drinks)
     assert not any("全糖" in food["food_name"] for food in drinks)
     both = client.get("/api/foods", params={"category": "主食", "q": "飯"}, headers=me).json()
-    assert [food["food_name"] for food in both] == ["白飯", "糙米飯", "御飯糰"]
+    assert [food["food_name"] for food in both][:3] == ["白飯", "糙米飯", "御飯糰"]
     assert client.get("/api/foods", params={"category": "x"}, headers=me).status_code == 422
 
 
@@ -83,6 +85,7 @@ def test_totals_and_remaining(client, me):
     add(client, me, meal_type="dinner")
     data = summary(client, me)
     assert data["total_kcal"] == 700 and data["protein"] == 15
+    assert data["macro_targets"]["protein"] == round(data["target_kcal"] * 0.2 / 4)
     assert data["remaining_kcal"] == data["target_kcal"] - 700
     add(client, me, servings=10)
     assert summary(client, me)["remaining_kcal"] < 0
@@ -120,3 +123,7 @@ def test_rejects_bad_input(client, me, change):
 def test_requires_login(client):
     assert client.get("/api/foods").status_code == 401
     assert client.get("/api/records", params={"date": TODAY}).status_code == 401
+
+
+def test_macro_targets():
+    assert macro_targets(2000) == {"protein": 100, "fat": 67, "carbs": 250}

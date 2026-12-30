@@ -1,4 +1,4 @@
-"""把 data/foods.csv 匯入系統食物。可以重複執行：同名的會更新，不會重複新增。"""
+"""把 data/ 裡的食物資料匯入系統食物。可以重複執行：同名的會更新，不會重複新增。"""
 import csv
 from datetime import date
 from pathlib import Path
@@ -9,14 +9,18 @@ from sqlalchemy.orm import Session
 from database import Base, SessionLocal, engine
 from models import Food
 
-CSV_PATH = Path(__file__).parent / "data" / "foods.csv"
+DATA = Path(__file__).parent / "data"
+# foods.csv：常見份量的估計值（待查證）；foods_fda.csv：衛福部食藥署資料 (每 100g)
+CSV_PATHS = (DATA / "foods.csv", DATA / "foods_fda.csv")
 NUMBERS = ("kcal_per_unit", "protein", "fat", "carbs")
 
 
-def import_foods(db: Session, path: Path = CSV_PATH) -> int:
+def import_foods(db: Session, paths=CSV_PATHS) -> int:
     existing = {food.food_name: food for food in db.scalars(select(Food).where(Food.user_id.is_(None)))}
-    with path.open(encoding="utf-8-sig", newline="") as file:
-        rows = list(csv.DictReader(file))
+    rows = []
+    for path in paths:
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            rows += csv.DictReader(file)
     for row in rows:
         food = existing.get(row["food_name"])
         if not food:
